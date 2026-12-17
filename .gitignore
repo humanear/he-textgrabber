@@ -1,0 +1,4 @@
+# Built app, recreated by build.sh
+build/
+# macOS folder settings
+.DS_Store

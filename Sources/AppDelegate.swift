@@ -1,0 +1,162 @@
+// AppDelegate: the menu bar icon, its menu, and the capture steps.
+
+import Carbon
+import Cocoa
+import ServiceManagement
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+
+    // Kept as a property because macOS removes the icon if nothing holds on to it.
+    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+
+    let captureItem = NSMenuItem(title: "Capture Text", action: #selector(capture), keyEquivalent: "2")
+    let lineBreaksItem = NSMenuItem(title: "Keep Line Breaks", action: #selector(toggleLineBreaks), keyEquivalent: "")
+    let soundItem = NSMenuItem(title: "Play Sound", action: #selector(toggleSound), keyEquivalent: "")
+    let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
+
+    let settings = UserDefaults.standard
+    var isCapturing = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Starting values, used only until the user changes a setting.
+        settings.register(defaults: ["keepLineBreaks": true, "playSound": true])
+
+        showIcon("text.viewfinder")
+        buildMenu()
+
+        // Control + Shift + 2. Change it here, and in buildMenu so the menu matches.
+        let registered = HotKey.register(keyCode: kVK_ANSI_2, modifiers: controlKey | shiftKey) { [weak self] in
+            self?.capture()
+        }
+        NSLog("MenuText: shortcut registered = \(registered)")
+        if !registered { captureItem.title = "Capture Text (shortcut unavailable)" }
+    }
+
+    func buildMenu() {
+        // This only displays the shortcut in the menu. HotKey does the real work.
+        captureItem.keyEquivalentModifierMask = [.control, .shift]
+
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.addItem(captureItem)
+        menu.addItem(.separator())
+        menu.addItem(lineBreaksItem)
+        menu.addItem(soundItem)
+        menu.addItem(loginItem)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit MenuText", action: #selector(quit), keyEquivalent: "q"))
+        for item in menu.items where item.action != nil { item.target = self }
+        statusItem.menu = menu
+    }
+
+    // MARK: - Capturing
+
+    @objc func capture() {
+        // Pressing the shortcut twice should not open two selection boxes.
+        if isCapturing { return }
+
+        // Without this permission macOS hands back only the wallpaper, which looks
+        // like "no text found". Better to ask than to fail in a confusing way.
+        guard CGPreflightScreenCaptureAccess() else {
+            CGRequestScreenCaptureAccess()
+            return
+        }
+        isCapturing = true
+
+        // A random name in the private temp folder avoids clashing with other files.
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MenuText-\(UUID().uuidString).png")
+
+        // Apple's own screenshot tool gives us the familiar crosshair for free.
+        // -i = let the user select an area, -x = no camera shutter sound
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        tool.arguments = ["-i", "-x", file.path]
+        tool.terminationHandler = { [weak self] _ in
+            self?.readText(from: file)
+        }
+        do {
+            try tool.run()
+        } catch {
+            NSLog("MenuText: could not start the screenshot tool: \(error)")
+            finish(success: false)
+        }
+    }
+
+    // Runs in the background, so a large capture cannot freeze the menu.
+    func readText(from file: URL) {
+        // Screenshots can hold private information, so delete it however this ends.
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        // No file means the user pressed Escape. That is not an error, so stay quiet.
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            DispatchQueue.main.async { self.isCapturing = false }
+            return
+        }
+
+        var text = ""
+        do {
+            text = try TextReader.read(imageAt: file,
+                                       keepLineBreaks: settings.bool(forKey: "keepLineBreaks"))
+        } catch {
+            NSLog("MenuText: could not read the image: \(error)")
+        }
+
+        // Clipboard and menu bar changes belong on the main thread.
+        DispatchQueue.main.async {
+            // With no text found, leave whatever was already on the clipboard alone.
+            if !text.isEmpty {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            }
+            self.finish(success: !text.isEmpty)
+        }
+    }
+
+    func finish(success: Bool) {
+        isCapturing = false
+        // The icon changes too, so there is still a signal when sound is off.
+        showIcon(success ? "checkmark.circle" : "xmark.circle")
+        if settings.bool(forKey: "playSound") {
+            NSSound(named: success ? "Glass" : "Basso")?.play()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            self.showIcon("text.viewfinder")
+        }
+    }
+
+    func showIcon(_ name: String) {
+        statusItem.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "MenuText")
+    }
+
+    // MARK: - Settings
+
+    @objc func toggleLineBreaks() { flip("keepLineBreaks") }
+    @objc func toggleSound() { flip("playSound") }
+    func flip(_ key: String) { settings.set(!settings.bool(forKey: key), forKey: key) }
+
+    @objc func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSLog("MenuText: could not change start at login: \(error)")
+            NSSound.beep()
+        }
+    }
+
+    @objc func quit() { NSApp.terminate(nil) }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    // Refresh checkmarks on every open, because Start at Login can also be
+    // changed in System Settings.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        lineBreaksItem.state = settings.bool(forKey: "keepLineBreaks") ? .on : .off
+        soundItem.state = settings.bool(forKey: "playSound") ? .on : .off
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+}
