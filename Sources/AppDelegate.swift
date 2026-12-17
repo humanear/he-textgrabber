@@ -1,6 +1,5 @@
 // AppDelegate: the menu bar icon, its menu, and the capture steps.
 
-import Carbon
 import Cocoa
 import ServiceManagement
 
@@ -9,11 +8,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Kept as a property because macOS removes the icon if nothing holds on to it.
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
-    let captureItem = NSMenuItem(title: "Capture Text", action: #selector(capture), keyEquivalent: "2")
+    let captureItem = NSMenuItem(title: "Capture Text", action: #selector(capture), keyEquivalent: "")
     let lineBreaksItem = NSMenuItem(title: "Keep Line Breaks", action: #selector(toggleLineBreaks), keyEquivalent: "")
     let soundItem = NSMenuItem(title: "Play Sound", action: #selector(toggleSound), keyEquivalent: "")
     let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
 
+    let shortcutWindow = ShortcutWindow()
     let settings = UserDefaults.standard
     var isCapturing = false
 
@@ -24,21 +24,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showIcon("text.viewfinder")
         buildMenu()
 
-        // Control + Shift + 2. Change it here, and in buildMenu so the menu matches.
-        let registered = HotKey.register(keyCode: kVK_ANSI_2, modifiers: controlKey | shiftKey) { [weak self] in
-            self?.capture()
+        HotKey.onPress { [weak self] in self?.capture() }
+        useSavedShortcut()
+
+        shortcutWindow.tryShortcut = { [weak self] shortcut in
+            guard let self = self, HotKey.turnOn(shortcut) else { return false }
+            shortcut.save(to: self.settings)
+            return true
         }
-        NSLog("HETextGrabber: shortcut registered = \(registered)")
-        if !registered { captureItem.title = "Capture Text (shortcut unavailable)" }
+        // Covers both outcomes: turns on the new shortcut, or brings back the old one.
+        shortcutWindow.onClose = { [weak self] in self?.useSavedShortcut() }
+    }
+
+    func useSavedShortcut() {
+        let shortcut = Shortcut.load(from: settings)
+        let works = HotKey.turnOn(shortcut)
+        captureItem.title = works ? "Capture Text" : "Capture Text (shortcut unavailable)"
+        // This only displays the shortcut in the menu. HotKey does the real work.
+        captureItem.keyEquivalent = shortcut.key
+        captureItem.keyEquivalentModifierMask = shortcut.cocoaModifiers
     }
 
     func buildMenu() {
-        // This only displays the shortcut in the menu. HotKey does the real work.
-        captureItem.keyEquivalentModifierMask = [.control, .shift]
-
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(captureItem)
+        menu.addItem(NSMenuItem(title: "Change Shortcut...", action: #selector(changeShortcut), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(lineBreaksItem)
         menu.addItem(soundItem)
@@ -130,6 +141,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Settings
+
+    @objc func changeShortcut() {
+        // Off while choosing, so pressing the current shortcut doesn't start a capture.
+        HotKey.turnOff()
+        shortcutWindow.show()
+    }
 
     @objc func toggleLineBreaks() { flip("keepLineBreaks") }
     @objc func toggleSound() { flip("playSound") }
