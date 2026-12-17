@@ -24,11 +24,13 @@ This installs the app in `~/Applications` and starts it. The first time you capt
 
 - **Change Shortcut**: press the keys you want. It needs at least two of Control, Option, Shift, and Command, including Control or Command
 - **Keep Line Breaks**: turn off to join everything into one paragraph
+- **Correct Words**: helps with sentences. Turn it off for part numbers, license keys, and code
 - **Play Sound**: the icon also shows a checkmark or an X
 - **Start at Login**: off until you turn it on
 
 ## Good to know
 
+- Letters and numbers that look alike, such as O and 0, can still be mixed up. Double-check serial numbers and keys.
 - Handwriting, tables, and side-by-side columns are less reliable than plain printed text.
 - macOS asks for permission again after a rebuild unless you sign with your own certificate (see the notes in `build.sh`). If it looks enabled but doesn't work, run `tccutil reset ScreenCapture com.humanear.textgrabber` and allow it again.
 
@@ -48,6 +50,8 @@ To test text reading without capturing the screen:
 ```bash
 "build/HE TextGrabber.app/Contents/MacOS/HETextGrabber" --read picture.png
 ```
+
+Use `--exact` instead of `--read` to test with Correct Words off.
 
 ## License
 

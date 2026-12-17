@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     let captureItem = NSMenuItem(title: "Capture Text", action: #selector(capture), keyEquivalent: "")
     let lineBreaksItem = NSMenuItem(title: "Keep Line Breaks", action: #selector(toggleLineBreaks), keyEquivalent: "")
+    let correctWordsItem = NSMenuItem(title: "Correct Words", action: #selector(toggleCorrectWords), keyEquivalent: "")
     let soundItem = NSMenuItem(title: "Play Sound", action: #selector(toggleSound), keyEquivalent: "")
     let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
 
@@ -19,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Starting values, used only until the user changes a setting.
-        settings.register(defaults: ["keepLineBreaks": true, "playSound": true])
+        settings.register(defaults: ["keepLineBreaks": true, "correctWords": true, "playSound": true])
 
         showIcon("text.viewfinder")
         buildMenu()
@@ -52,6 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "Change Shortcut...", action: #selector(changeShortcut), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(lineBreaksItem)
+        correctWordsItem.toolTip = "Turn off for part numbers, license keys, and code"
+        menu.addItem(correctWordsItem)
         menu.addItem(soundItem)
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -69,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Without this permission macOS hands back only the wallpaper, which looks
         // like "no text found". Better to ask than to fail in a confusing way.
         guard CGPreflightScreenCaptureAccess() else {
-            CGRequestScreenCaptureAccess()
+            askForPermission()
             return
         }
         isCapturing = true
@@ -94,6 +97,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func askForPermission() {
+        // This shows Apple's own prompt, but usually only the first time ever.
+        // It also adds us to the list in System Settings, so call it every time.
+        CGRequestScreenCaptureAccess()
+        if !settings.bool(forKey: "askedForPermission") {
+            settings.set(true, forKey: "askedForPermission")
+            return   // Apple's prompt is on screen, so a second message would be clutter
+        }
+
+        // After that macOS stays silent, and the shortcut would seem broken.
+        // So explain the problem ourselves and offer a way to the right setting.
+        isCapturing = true   // Keeps the shortcut from stacking up more messages
+        defer { isCapturing = false }
+        NSSound.beep()
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "HE TextGrabber needs permission to read the screen"
+        alert.informativeText = """
+            Turn on HE TextGrabber under Screen Recording in System Settings, then quit and reopen it.
+
+            Already on? Select it in the list, remove it with the minus button, then try the shortcut again.
+            """
+        alert.addButton(withTitle: "Open Settings")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     // Runs in the background, so a large capture cannot freeze the menu.
     func readText(from file: URL) {
         // Screenshots can hold private information, so delete it however this ends.
@@ -108,7 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var text = ""
         do {
             text = try TextReader.read(imageAt: file,
-                                       keepLineBreaks: settings.bool(forKey: "keepLineBreaks"))
+                                       keepLineBreaks: settings.bool(forKey: "keepLineBreaks"),
+                                       correctWords: settings.bool(forKey: "correctWords"))
         } catch {
             NSLog("HETextGrabber: could not read the image: \(error)")
         }
@@ -149,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func toggleLineBreaks() { flip("keepLineBreaks") }
+    @objc func toggleCorrectWords() { flip("correctWords") }
     @objc func toggleSound() { flip("playSound") }
     func flip(_ key: String) { settings.set(!settings.bool(forKey: key), forKey: key) }
 
@@ -173,6 +208,7 @@ extension AppDelegate: NSMenuDelegate {
     // changed in System Settings.
     func menuNeedsUpdate(_ menu: NSMenu) {
         lineBreaksItem.state = settings.bool(forKey: "keepLineBreaks") ? .on : .off
+        correctWordsItem.state = settings.bool(forKey: "correctWords") ? .on : .off
         soundItem.state = settings.bool(forKey: "playSound") ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }

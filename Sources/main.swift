@@ -2,12 +2,14 @@
 
 import Cocoa
 
-// Test mode: "HETextGrabber --read picture.png" prints the text and exits. It lets us
+// Test mode: "HETextGrabber --read picture.png" prints the text and exits. Use --exact
+// instead of --read to turn word correction off. It lets us
 // check the text reading by itself, with no screen permission involved.
-if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--read" {
+if CommandLine.arguments.count == 3, ["--read", "--exact"].contains(CommandLine.arguments[1]) {
     do {
         print(try TextReader.read(imageAt: URL(fileURLWithPath: CommandLine.arguments[2]),
-                                  keepLineBreaks: true))
+                                  keepLineBreaks: true,
+                                  correctWords: CommandLine.arguments[1] == "--read"))
         exit(0)
     } catch {
         print("Could not read that image: \(error.localizedDescription)")

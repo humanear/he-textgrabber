@@ -7,11 +7,13 @@ import Vision
 enum TextReader {
 
     /// Returns the text found in an image, or an empty string if there is none.
-    static func read(imageAt url: URL, keepLineBreaks: Bool) throws -> String {
+    static func read(imageAt url: URL, keepLineBreaks: Bool, correctWords: Bool) throws -> String {
         let textRequest = VNRecognizeTextRequest()
         // .accurate is slower than .fast, but a wrong character costs more than a moment's wait.
         textRequest.recognitionLevel = .accurate
-        textRequest.usesLanguageCorrection = true
+        // Helps with sentences, but can "fix" part numbers, license keys, and code
+        // into something wrong. That is why it can be turned off in the menu.
+        textRequest.usesLanguageCorrection = correctWords
         textRequest.automaticallyDetectsLanguage = true
 
         let qrRequest = VNDetectBarcodesRequest()

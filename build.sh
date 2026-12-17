@@ -7,7 +7,8 @@ DEST="$HOME/Applications/HE TextGrabber.app"
 
 mkdir -p "$APP/Contents/MacOS" "$HOME/Applications"
 cp Info.plist "$APP/Contents/Info.plist"
-swiftc -O -swift-version 5 Sources/*.swift -o "$APP/Contents/MacOS/HETextGrabber"
+# Without a target, the app would only run on the macOS version that built it
+swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx13.0" Sources/*.swift -o "$APP/Contents/MacOS/HETextGrabber"
 
 # "-" is a free local signature. It changes with every build, so macOS asks for
 # Screen Recording again each time. To avoid that, create a file named
