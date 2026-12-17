@@ -46,3 +46,7 @@ To test text reading without capturing the screen:
 ```bash
 "build/HE TextGrabber.app/Contents/MacOS/HETextGrabber" --read picture.png
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
