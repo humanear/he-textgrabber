@@ -22,8 +22,8 @@ enum HotKey {
             return noErr
         }, 1, &eventType, nil, nil)
 
-        // The signature is just a label ("MTXT") that marks the shortcut as ours.
-        let id = EventHotKeyID(signature: 0x4D545854, id: 1)
+        // The signature is just a label ("HETG") that marks the shortcut as ours.
+        let id = EventHotKeyID(signature: 0x48455447, id: 1)
         let keyStatus = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), id,
                                             GetApplicationEventTarget(), 0, &hotKeyRef)
         return handlerStatus == noErr && keyStatus == noErr

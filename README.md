@@ -1,4 +1,4 @@
-# MenuText
+# HE TextGrabber
 
 A small Mac menu bar app that copies text from anything on your screen: images, videos, PDFs, or apps that won't let you select text.
 
@@ -13,12 +13,12 @@ It reads QR codes too. Text reading uses Apple's Vision framework and happens en
 You need macOS 13 or later and Apple's command line tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/humanear/menutext.git
-cd menutext
+git clone https://github.com/humanear/he-textgrabber.git
+cd he-textgrabber
 ./build.sh
 ```
 
-This installs the app in `~/Applications` and starts it. The first time you capture, macOS asks for Screen Recording permission. Turn on MenuText in System Settings, then quit and reopen the app.
+This installs the app in `~/Applications` and starts it. The first time you capture, macOS asks for Screen Recording permission. Turn on HE TextGrabber in System Settings, then quit and reopen the app.
 
 ## Menu
 
@@ -29,7 +29,7 @@ This installs the app in `~/Applications` and starts it. The first time you capt
 ## Good to know
 
 - Handwriting, tables, and side-by-side columns are less reliable than plain printed text.
-- macOS may ask for permission again after a rebuild. If it looks enabled but doesn't work, run `tccutil reset ScreenCapture com.humanear.menutext` and allow it again.
+- macOS may ask for permission again after a rebuild. If it looks enabled but doesn't work, run `tccutil reset ScreenCapture com.humanear.textgrabber` and allow it again.
 
 ## Files
 
@@ -44,5 +44,5 @@ This installs the app in `~/Applications` and starts it. The first time you capt
 To test text reading without capturing the screen:
 
 ```bash
-build/MenuText.app/Contents/MacOS/MenuText --read picture.png
+"build/HE TextGrabber.app/Contents/MacOS/HETextGrabber" --read picture.png
 ```

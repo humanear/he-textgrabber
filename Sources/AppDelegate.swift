@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let registered = HotKey.register(keyCode: kVK_ANSI_2, modifiers: controlKey | shiftKey) { [weak self] in
             self?.capture()
         }
-        NSLog("MenuText: shortcut registered = \(registered)")
+        NSLog("HETextGrabber: shortcut registered = \(registered)")
         if !registered { captureItem.title = "Capture Text (shortcut unavailable)" }
     }
 
@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(soundItem)
         menu.addItem(loginItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit MenuText", action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit HE TextGrabber", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items where item.action != nil { item.target = self }
         statusItem.menu = menu
     }
@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // A random name in the private temp folder avoids clashing with other files.
         let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MenuText-\(UUID().uuidString).png")
+            .appendingPathComponent("HETextGrabber-\(UUID().uuidString).png")
 
         // Apple's own screenshot tool gives us the familiar crosshair for free.
         // -i = let the user select an area, -x = no camera shutter sound
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try tool.run()
         } catch {
-            NSLog("MenuText: could not start the screenshot tool: \(error)")
+            NSLog("HETextGrabber: could not start the screenshot tool: \(error)")
             finish(success: false)
         }
     }
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             text = try TextReader.read(imageAt: file,
                                        keepLineBreaks: settings.bool(forKey: "keepLineBreaks"))
         } catch {
-            NSLog("MenuText: could not read the image: \(error)")
+            NSLog("HETextGrabber: could not read the image: \(error)")
         }
 
         // Clipboard and menu bar changes belong on the main thread.
@@ -126,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showIcon(_ name: String) {
-        statusItem.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "MenuText")
+        statusItem.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "HE TextGrabber")
     }
 
     // MARK: - Settings
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
-            NSLog("MenuText: could not change start at login: \(error)")
+            NSLog("HETextGrabber: could not change start at login: \(error)")
             NSSound.beep()
         }
     }

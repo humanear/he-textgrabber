@@ -2,7 +2,7 @@
 
 import Cocoa
 
-// Test mode: "MenuText --read picture.png" prints the text and exits. It lets us
+// Test mode: "HETextGrabber --read picture.png" prints the text and exits. It lets us
 // check the text reading by itself, with no screen permission involved.
 if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--read" {
     do {
