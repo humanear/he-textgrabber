@@ -2,3 +2,5 @@
 build/
 # macOS folder settings
 .DS_Store
+# Personal signing setup
+sign.local.sh

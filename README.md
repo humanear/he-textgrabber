@@ -30,7 +30,7 @@ This installs the app in `~/Applications` and starts it. The first time you capt
 ## Good to know
 
 - Handwriting, tables, and side-by-side columns are less reliable than plain printed text.
-- macOS may ask for permission again after a rebuild. If it looks enabled but doesn't work, run `tccutil reset ScreenCapture com.humanear.textgrabber` and allow it again.
+- macOS asks for permission again after a rebuild unless you sign with your own certificate (see the notes in `build.sh`). If it looks enabled but doesn't work, run `tccutil reset ScreenCapture com.humanear.textgrabber` and allow it again.
 
 ## Files
 
